@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="MedCare Firebase administration portal" />
+  <title>MedCare Admin Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <section id="loginView" class="login-shell">
+    <div class="login-card">
+      <div class="login-brand">
+          <img
+              src="assets/icon.png"
+              alt="MedCare Hospital"
+              class="login-logo">
+
+          <p class="eyebrow">MEDCARE MANAGEMENT</p>
+      </div>
+      <center><h3>Admin Portal</h3></center>
+      <form id="loginForm" class="stack-form">
+        <label>Email address<input id="loginEmail" type="email" autocomplete="username" placeholder="admin@medcare.com" required /></label>
+        <label>Password<input id="loginPassword" type="password" autocomplete="current-password" minlength="6" required /></label>
+        <button id="loginButton" class="btn primary full" type="submit">Sign in</button>
+      </form>
+      <p id="loginError" class="form-error hidden"></p>
+      <p class="login-note">The account must also have a matching document in <code>admins/{uid}</code>.</p>
+    </div>
+  </section>
+
+  <div id="appView" class="app-shell hidden">
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-brand">
+          <img
+            src="assets/icon.png"
+            alt="MedCare Logo"
+            class="sidebar-logo">
+
+          <div>
+            <strong>MedCare</strong>
+            <span>Administration</span>
+          </div>
+        </div>
+        <nav class="nav-list" aria-label="Admin navigation">
+          <button class="nav-item active" data-view="dashboardSection">Dashboard</button>
+          <button class="nav-item" data-view="doctorsSection">Doctors</button>
+          <button class="nav-item" data-view="appointmentsSection">Appointments</button>
+          <button class="nav-item" data-view="usersSection">Patients</button>
+          <button class="nav-item" data-view="vaccinesSection">Vaccines</button>
+          <button class="nav-item" data-view="packagesSection">Packages</button>
+        </nav>
+      </div>
+      <div class="sidebar-footer">
+        <span id="adminEmail" class="admin-email"></span>
+        <button id="logoutButton" class="btn ghost full" type="button">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div><p class="eyebrow">MEDCARE FIREBASE</p><h2 id="pageTitle">Dashboard</h2></div>
+        <div class="topbar-actions">
+          <button id="doctorArchiveButton" class="btn secondary hidden" type="button">
+            Archive Bin <span id="doctorArchiveCount" class="archive-count">0</span>
+          </button>
+          <button id="primaryActionButton" class="btn primary" type="button">+ Add doctor</button>
+        </div>
+      </header>
+
+      <section id="dashboardSection" class="content-section">
+        <div class="stat-grid stat-grid-five">
+          <article class="stat-card"><span>Appointments</span><strong id="appointmentCount">0</strong><small>All appointment records</small></article>
+          <article class="stat-card"><span>Patients</span><strong id="patientCount">0</strong><small>Registered profiles</small></article>
+          <article class="stat-card"><span>Vaccines</span><strong id="vaccineCount">0</strong><small>Vaccination services</small></article>
+          <article class="stat-card"><span>Packages</span><strong id="packageCount">0</strong><small>Health packages</small></article>
+          <article class="stat-card"><span>Active doctors</span><strong id="activeDoctorCount">0</strong><small>All doctors registered</small></article>
+        </div>
+        <div class="panel-grid">
+          <article class="panel"><div class="panel-heading"><div><h3>Recently updated doctors</h3><p>Latest doctor records from Firestore.</p></div></div><div id="recentDoctors" class="compact-list"></div></article>
+          <article class="panel"><div class="panel-heading"><div><h3>System connection</h3></div></div><dl class="details-list"><div><dt>Project ID</dt><dd>medcare-8dae3</dd></div><div><dt>Collections</dt><dd>6 managed</dd></div><div><dt>Status</dt><dd><span class="status-pill success">Connected</span></dd></div></dl></article>
+        </div>
+      </section>
+
+      <section id="doctorsSection" class="content-section hidden">
+        <article class="panel">
+          <div class="toolbar">
+            <div>
+              <h3>Doctor management</h3>
+              <p>Manage active doctors. Archived records are available from the Archive Bin.</p>
+            </div>
+            <div class="toolbar-actions">
+              <input id="doctorSearch" class="search-input" type="search" placeholder="Search doctor or location" />
+              <select id="doctorSpecialtyFilter" class="filter-select">
+                <option value="all">All specialties</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Doctor</th>
+                  <th>Specialty</th>
+                  <th>Location</th>
+                  <th>Bookable</th>
+                  <th>Status</th>
+                  <th class="actions-column">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="doctorTableBody"></tbody>
+            </table>
+          </div>
+          <div id="doctorEmptyState" class="empty-state hidden">No active doctor records match the search.</div>
+        </article>
+      </section>
+
+      <section id="appointmentsSection" class="content-section hidden"><article class="panel"><div class="toolbar"><div><h3>Appointment management</h3><p>View details, update status/payment, reschedule, or cancel. Records are preserved for audit.</p></div><div class="toolbar-actions"><input id="appointmentSearch" class="search-input" type="search" placeholder="Search patient, MR number or service" /><select id="appointmentTypeFilter" class="filter-select"><option value="all">All types</option><option value="doctor">Doctor</option><option value="vaccine">Vaccine</option><option value="package">Package</option></select></div></div><div class="table-wrap appointment-table-wrap"><table class="appointment-table"><thead><tr><th>Patient</th><th>MR number</th><th>Type</th><th>Service</th><th>Date</th><th>Time</th><th>Status</th><th>Payment</th><th class="actions-column">Actions</th></tr></thead><tbody id="appointmentTableBody"></tbody></table></div><div id="appointmentEmptyState" class="empty-state hidden">No appointment records found.</div></article></section>
+
+      <section id="usersSection" class="content-section hidden"><article class="panel"><div class="toolbar"><div><h3>Patient management</h3><p>View and update profiles or activate/deactivate accounts. Permanent deletion is intentionally disabled.</p></div><div class="toolbar-actions"><input id="userSearch" class="search-input" type="search" placeholder="Search name, MR number or phone" /><select id="userStatusFilter" class="filter-select"><option value="all">All statuses</option><option value="active">Active only</option><option value="inactive">Inactive only</option></select></div></div><div class="table-wrap"><table><thead><tr><th>Patient</th><th>MR number</th><th>Phone</th><th>Email</th><th>Status</th><th class="actions-column">Actions</th></tr></thead><tbody id="userTableBody"></tbody></table></div><div id="userEmptyState" class="empty-state hidden">No patient profiles found.</div></article></section>
+
+      <section id="vaccinesSection" class="content-section hidden">
+        <article class="panel">
+          <div class="toolbar">
+            <div>
+              <h3>Vaccine management</h3>
+              <p>Add, update, or delete vaccination services.</p>
+            </div>
+            <div class="toolbar-actions">
+              <input id="vaccineSearch" class="search-input" type="search" placeholder="Search vaccine or location" />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vaccine</th>
+                  <th>Description</th>
+                  <th>Location</th>
+                  <th>Status</th>
+                  <th class="actions-column">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="vaccineTableBody"></tbody>
+            </table>
+          </div>
+          <div id="vaccineEmptyState" class="empty-state hidden">No vaccine records found.</div>
+        </article>
+      </section>
+
+      <section id="packagesSection" class="content-section hidden">
+        <article class="panel">
+          <div class="toolbar">
+            <div>
+              <h3>Package management</h3>
+              <p>Add, update, or delete health packages.</p>
+            </div>
+            <div class="toolbar-actions">
+              <input id="packageSearch" class="search-input" type="search" placeholder="Search package or group" />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Package</th>
+                  <th>Group</th>
+                  <th>Location</th>
+                  <th>Status</th>
+                  <th class="actions-column">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="packageTableBody"></tbody>
+            </table>
+          </div>
+          <div id="packageEmptyState" class="empty-state hidden">No package records found.</div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+  <!-- Doctor archive bin -->
+  <div id="doctorArchiveModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="doctorArchiveTitle">
+    <div class="modal-card archive-modal-card">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">ARCHIVED RECORDS</p>
+          <h2 id="doctorArchiveTitle">Doctor Archive Bin</h2>
+          <p class="muted archive-description">Archived doctors are hidden from the main doctor list and the patient booking app. Restore a doctor to make the record active again.</p>
+        </div>
+        <button id="closeDoctorArchiveButton" class="icon-button" type="button" aria-label="Close archive bin">×</button>
+      </div>
+
+      <div class="archive-toolbar">
+        <input id="doctorArchiveSearch" class="search-input" type="search" placeholder="Search archived doctor or specialty" />
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Doctor</th>
+              <th>Specialty</th>
+              <th>Location</th>
+              <th>Archived date</th>
+              <th class="actions-column">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="doctorArchiveTableBody"></tbody>
+        </table>
+      </div>
+      <div id="doctorArchiveEmptyState" class="empty-state hidden">The doctor archive bin is empty.</div>
+    </div>
+  </div>
+
+  <!-- Doctor modal -->
+  <div id="doctorModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"><div class="modal-card"><div class="modal-header"><div><p class="eyebrow">DOCTOR RECORD</p><h2 id="doctorModalTitle">Add doctor</h2></div><button id="closeDoctorModalButton" class="icon-button" type="button">×</button></div><form id="doctorForm"><input id="doctorId" type="hidden" /><div class="form-grid two-columns"><label>English name *<input id="nameEng" required maxlength="100" /></label><label>Chinese name<input id="nameChinese" maxlength="100" /></label><label>Specialty *<select id="specialty" required></select></label><label>Professional title *<input id="title" required maxlength="120" /></label><label>Qualification *<input id="qualification" required maxlength="200" /></label><label>Clinic location *<input id="location" required maxlength="150" /></label><label>Contact number *<input id="contact" required maxlength="40" /></label><label>Image filename<input id="imagePath" maxlength="100" /></label></div><label class="full-label">Languages *<input id="languages" required placeholder="English, Malay, Mandarin" /></label><label class="full-label">Holiday closures<input id="holidayClosures" placeholder="2026-12-25, 2027-01-01" /></label><label class="full-label">Remarks<textarea id="remarks" rows="3"></textarea></label><div class="schedule-block"><h3>Weekly schedule</h3><p>Enter a valid JSON array.</p><textarea id="weeklySchedule" rows="9"></textarea></div><div class="toggle-grid"><label class="toggle-row"><input id="isBookable" type="checkbox" checked />Bookable</label><label class="toggle-row"><input id="isPrimary" type="checkbox" />Primary doctor</label><label class="toggle-row"><input id="active" type="checkbox" checked />Active</label></div><p id="doctorFormError" class="form-error hidden"></p><div class="modal-actions"><button id="cancelDoctorButton" class="btn secondary" type="button">Cancel</button><button id="saveDoctorButton" class="btn primary" type="submit">Save doctor</button></div></form></div></div>
+
+  <!-- Appointment modal -->
+  <div id="appointmentModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"><div class="modal-card"><div class="modal-header"><div><p class="eyebrow">APPOINTMENT RECORD</p><h2>Update appointment</h2></div><button id="closeAppointmentModalButton" class="icon-button" type="button">×</button></div><form id="appointmentForm"><input id="appointmentId" type="hidden" /><div id="appointmentSummary" class="summary-box"></div><div class="form-grid two-columns"><label>Date<input id="appointmentDate" type="date" required /></label><label>Time slot<input id="appointmentTime" type="text" required /></label><label>Status<select id="appointmentStatus"><option value="upcoming">Upcoming</option><option value="registered">Registered</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label><label>Payment status<select id="appointmentPaymentStatus"><option value="none">None</option><option value="unpaid">Unpaid</option><option value="pending">Pending</option><option value="paid">Paid</option></select></label></div><p class="login-note">Cancelling a doctor appointment also releases its reserved time slot.</p><p id="appointmentFormError" class="form-error hidden"></p><div class="modal-actions"><button id="cancelAppointmentButton" class="btn secondary" type="button">Close</button><button id="saveAppointmentButton" class="btn primary" type="submit">Save changes</button></div></form></div></div>
+
+  <!-- Patient modal -->
+  <div id="userModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"><div class="modal-card"><div class="modal-header"><div><p class="eyebrow">PATIENT PROFILE</p><h2>Update patient</h2></div><button id="closeUserModalButton" class="icon-button" type="button">×</button></div><form id="userForm"><input id="userId" type="hidden" /><div class="form-grid two-columns"><label>Name *<input id="userName" required /></label><label>MR number<input id="userMrNo" /></label><label>Phone<input id="userPhone" /></label><label>Email<input id="userEmail" type="email" /></label><label>IC number<input id="userIcNo" /></label><label>Passport<input id="userPassport" /></label></div><label class="toggle-row full-label"><input id="userActive" type="checkbox" checked />Account active</label><p id="userFormError" class="form-error hidden"></p><div class="modal-actions"><button id="cancelUserButton" class="btn secondary" type="button">Cancel</button><button id="saveUserButton" class="btn primary" type="submit">Save patient</button></div></form></div></div>
+
+  <!-- Vaccine modal -->
+  <div id="vaccineModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"><div class="modal-card"><div class="modal-header"><div><p class="eyebrow">VACCINE RECORD</p><h2 id="vaccineModalTitle">Add vaccine</h2></div><button id="closeVaccineModalButton" class="icon-button" type="button">×</button></div><form id="vaccineForm"><input id="vaccineId" type="hidden" /><div class="form-grid two-columns"><label>Name *<input id="vaccineName" required /></label><label>Location<input id="vaccineLocation" /></label><label>Contact<input id="vaccineContact" /></label><label>Price (RM)<input id="vaccinePrice" type="number" step="0.01" min="0" /></label><label>Deposit (RM)<input id="vaccineDeposit" type="number" step="0.01" min="0" /></label><label>Availability<input id="vaccineAvailability" placeholder="Available" /></label><label>Image filename<input id="vaccineImagePath" /></label><label class="toggle-row"><input id="vaccineActive" type="checkbox" checked />Active</label></div><label class="full-label">Description<textarea id="vaccineDescription" rows="3"></textarea></label><label class="full-label">Remarks<textarea id="vaccineRemarks" rows="2"></textarea></label><p id="vaccineFormError" class="form-error hidden"></p><div class="modal-actions"><button id="cancelVaccineButton" class="btn secondary" type="button">Cancel</button><button id="saveVaccineButton" class="btn primary" type="submit">Save vaccine</button></div></form></div></div>
+
+  <!-- Package modal -->
+  <div id="packageModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"><div class="modal-card"><div class="modal-header"><div><p class="eyebrow">PACKAGE RECORD</p><h2 id="packageModalTitle">Add package</h2></div><button id="closePackageModalButton" class="icon-button" type="button">×</button></div><form id="packageForm"><input id="packageId" type="hidden" /><div class="form-grid two-columns"><label>Name *<input id="packageName" required /></label><label>Group<select id="packageGroup"><option value="our">Our packages</option><option value="children">Children</option><option value="wellness">Wellness</option></select></label><label>Location<input id="packageLocation" /></label><label>Contact<input id="packageContact" /></label><label>Price (RM)<input id="packagePrice" type="number" step="0.01" min="0" /></label><label>Image filename<input id="packageImagePath" /></label><label class="toggle-row"><input id="packageActive" type="checkbox" checked />Active</label></div><label class="full-label">Description<textarea id="packageDescription" rows="3"></textarea></label><label class="full-label">Subcategories (comma separated)<input id="packageSubcategories" /></label><p id="packageFormError" class="form-error hidden"></p><div class="modal-actions"><button id="cancelPackageButton" class="btn secondary" type="button">Cancel</button><button id="savePackageButton" class="btn primary" type="submit">Save package</button></div></form></div></div>
+
+  <!-- Confirmation modal -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"><div class="confirm-card"><h2 id="confirmTitle">Confirm action</h2><p id="confirmMessage" class="muted"></p><div class="modal-actions"><button id="confirmCancelButton" class="btn secondary" type="button">Cancel</button><button id="confirmActionButton" class="btn danger" type="button">Confirm</button></div></div></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
